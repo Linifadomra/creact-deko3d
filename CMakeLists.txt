@@ -12,7 +12,7 @@ else ()
     set(CREACT_NX_STANDALONE FALSE)
 endif ()
 
-option(CREACT_NX_BUILD_TESTS "Build creact-nx host unit tests" ${CREACT_NX_STANDALONE})
+option(CREACT_NX_BUILD_TESTS "Build creact-deko3d host unit tests" ${CREACT_NX_STANDALONE})
 option(CREACT_NX_DEKO3D_VALIDATION
         "Link the validation-enabled libdeko3dd.a instead of libdeko3d.a" OFF)
 set(CREACT_NX_CREACT_SOURCE "" CACHE PATH
@@ -24,9 +24,9 @@ endif ()
 
 if (NOT TARGET creact::creact)
     message(FATAL_ERROR
-            "creact-nx: no creact::creact target. Add creact first, for example\n"
-            "  CPMAddPackage(\"gh:oga-sven/creact@<version>\")\n"
-            "  CPMAddPackage(\"gh:oga-sven/creact-nx@<version>\")\n"
+            "creact-deko3d: no creact::creact target. Add creact first, for example\n"
+            "  CPMAddPackage(\"gh:getcreact/Creact@<version>\")\n"
+            "  CPMAddPackage(\"gh:Linifadomra/creact-deko3d@<version>\")\n"
             "or point -DCREACT_NX_CREACT_SOURCE at a creact checkout.")
 endif ()
 
@@ -39,10 +39,13 @@ if (NINTENDO_SWITCH)
     add_library(creact_nx STATIC
             src/device.cpp
             src/draw_recorder.cpp
+            src/draw_recorder_effects.cpp
+            src/draw_recorder_shadows.cpp
             src/glyph_atlas.cpp
             src/image_heap.cpp
             src/pipeline.cpp
             src/register.cpp
+            src/render_targets.cpp
             src/renderer.cpp
             src/swapchain.cpp
             src/texture_cache.cpp

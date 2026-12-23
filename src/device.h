@@ -1,7 +1,7 @@
 #ifndef CREACT_NX_DEVICE_H
 #define CREACT_NX_DEVICE_H
 
-#include "common.h"
+#include "gpu_memory.h"
 
 #include <string>
 

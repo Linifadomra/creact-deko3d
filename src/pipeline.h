@@ -2,7 +2,7 @@
 #define CREACT_NX_PIPELINE_H
 
 #include "creact/assets.hpp"
-#include "common.h"
+#include "gpu_memory.h"
 
 #include <string>
 
@@ -11,20 +11,23 @@ namespace creact {
         Box,
         Text,
         Image,
+        Effect,
+        Blur,
+        Blit,
     };
 
     class DekoPipelines {
     public:
-        bool load(dk::Device device,
-                  dk::MemBlock codeMemory,
-                  uint32_t codeMemorySize,
-                  creact::IAssetSource &source,
-                  const std::string &shaderDir,
-                  std::string *error);
+        bool load(dk::MemBlock codeMemory, uint32_t codeMemorySize, creact::IAssetSource &source,
+                  const std::string &shaderDir, std::string *error);
 
         void unload();
 
         bool ready() const { return ready_; }
+
+        bool effectsReady() const { return effect_.valid && blit_.valid; }
+
+        bool shadowsReady() const { return blur_.valid && blit_.valid; }
 
         void bind(dk::CmdBuf cmdbuf, DekoPipelineKind kind) const;
 
@@ -37,24 +40,23 @@ namespace creact {
             bool valid = false;
         };
 
-        bool loadProgram(dk::Device device,
-                         creact::IAssetSource &source,
-                         const std::string &shaderDir,
-                         const char *stem,
-                         Program &out,
+        bool loadProgram(creact::IAssetSource &source, const std::string &shaderDir, const char *stem, Program &out,
                          std::string *error);
 
-        bool loadShader(dk::Device device,
-                        creact::IAssetSource &source,
-                        const std::string &path,
-                        dk::Shader &out,
-                        std::string *error);
+        bool loadShader(creact::IAssetSource &source, const std::string &path, dk::Shader &out, std::string *error);
+
+        void loadOptional(creact::IAssetSource &source, const std::string &shaderDir, const char *stem, Program &out);
+
+        void warnMissingOptional() const;
 
         const Program *programFor(DekoPipelineKind kind) const;
 
         Program box_;
         Program text_;
         Program image_;
+        Program effect_;
+        Program blur_;
+        Program blit_;
         dk::MemBlock codeMemory_ = nullptr;
         uint8_t *codeCpu_ = nullptr;
         uint32_t codeMemorySize_ = 0;

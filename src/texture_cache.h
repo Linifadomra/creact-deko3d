@@ -8,6 +8,7 @@
 
 #include <optional>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -29,7 +30,9 @@ namespace creact {
 
         std::optional<uint32_t> reserveImageMemory(uint32_t bytes, uint32_t alignment);
 
-        void *tokenFor(const std::string &asset) { return tokens_.tokenFor(asset); }
+        void releaseImageMemory(uint32_t offset, uint32_t bytes) { heap_.release(offset, bytes); }
+
+        void *tokenFor(std::string_view asset) { return tokens_.tokenFor(asset); }
 
         const DekoTexture *resolve(void *token);
 

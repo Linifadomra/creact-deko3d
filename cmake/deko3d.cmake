@@ -7,14 +7,14 @@ function(creact_nx_find_deko3d)
 
     if (NOT NINTENDO_SWITCH)
         message(FATAL_ERROR
-                "creact-nx: this is not a devkitA64 Nintendo Switch configuration.\n"
+                "creact-deko3d: this is not a devkitA64 Nintendo Switch configuration.\n"
                 "  Configure with the devkitPro toolchain file:\n"
                 "    cmake -S . -B build-switch \\\n"
                 "      -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/Switch.cmake")
     endif ()
 
     if (NOT DEFINED ENV{DEVKITPRO})
-        message(FATAL_ERROR "creact-nx: DEVKITPRO is not set in the environment.")
+        message(FATAL_ERROR "creact-deko3d: DEVKITPRO is not set in the environment.")
     endif ()
     file(TO_CMAKE_PATH "$ENV{DEVKITPRO}" _dkp)
 
@@ -50,12 +50,12 @@ function(creact_nx_find_deko3d)
 
     if (NOT CREACT_NX_DEKO3D_INCLUDE_DIR OR NOT CREACT_NX_DEKO3D_LIBRARY)
         message(FATAL_ERROR
-                "creact-nx: deko3d not found under ${_dkp}/portlibs/switch or ${_dkp}/libnx.\n"
+                "creact-deko3d: deko3d not found under ${_dkp}/portlibs/switch or ${_dkp}/libnx.\n"
                 "  Install it with:  dkp-pacman -S switch-dev deko3d uam")
     endif ()
     if (NOT CREACT_NX_LIBNX_INCLUDE_DIR OR NOT CREACT_NX_LIBNX_LIBRARY)
         message(FATAL_ERROR
-                "creact-nx: libnx not found under ${_dkp}/libnx.\n"
+                "creact-deko3d: libnx not found under ${_dkp}/libnx.\n"
                 "  Install it with:  dkp-pacman -S switch-dev")
     endif ()
 
@@ -72,9 +72,6 @@ function(creact_nx_find_deko3d)
             "${_lib}"
             "${CREACT_NX_LIBNX_LIBRARY}")
 
-    message(STATUS "creact-nx: deko3d = ${_lib}")
-    message(STATUS "creact-nx: libnx  = ${CREACT_NX_LIBNX_LIBRARY}")
+    message(STATUS "creact-deko3d: deko3d = ${_lib}")
+    message(STATUS "creact-deko3d: libnx  = ${CREACT_NX_LIBNX_LIBRARY}")
 endfunction()
-
-option(CREACT_NX_DEKO3D_VALIDATION
-        "Link the validation-enabled libdeko3dd.a instead of libdeko3d.a" OFF)

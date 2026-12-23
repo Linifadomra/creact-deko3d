@@ -13,8 +13,8 @@ namespace creact {
         constexpr uint32_t kCpuVisible = DkMemBlockFlags_CpuUncached | DkMemBlockFlags_GpuCached;
 
         uint32_t descriptorMemorySize() {
-            return kDekoDescriptorCount * static_cast<uint32_t>(sizeof(dk::ImageDescriptor))
-                   + dekoAlignUp(static_cast<uint32_t>(sizeof(dk::SamplerDescriptor)), DK_IMAGE_DESCRIPTOR_ALIGNMENT);
+            return kDekoDescriptorCount * static_cast<uint32_t>(sizeof(dk::ImageDescriptor)) +
+                   dekoAlignUp(static_cast<uint32_t>(sizeof(dk::SamplerDescriptor)), DK_IMAGE_DESCRIPTOR_ALIGNMENT);
         }
     }
 
@@ -71,7 +71,7 @@ namespace creact {
         stagingMemory_ = makeMemory(device, kDekoStagingMemorySize, kCpuVisible);
         descriptorMemory_ = makeMemory(device, descriptorMemorySize(), kCpuVisible);
         imageMemory = makeMemory(device, kDekoImageMemorySize, DkMemBlockFlags_GpuCached | DkMemBlockFlags_Image);
-        if (codeMemory && cmdMemory && scratchMemory && stagingMemory_ && descriptorMemory_ &&imageMemory) return true;
+        if (codeMemory && cmdMemory && scratchMemory && stagingMemory_ && descriptorMemory_ && imageMemory) return true;
 
         if (error) *error = "deko3d: memory block allocation failed";
 
@@ -79,8 +79,8 @@ namespace creact {
     }
 
     void DekoDevice::initSampler() {
-        imageDescriptorOffset_ =
-                dekoAlignUp(static_cast<uint32_t>(sizeof(dk::SamplerDescriptor)), DK_IMAGE_DESCRIPTOR_ALIGNMENT);
+        imageDescriptorOffset_ = dekoAlignUp(static_cast<uint32_t>(sizeof(dk::SamplerDescriptor)),
+                                             DK_IMAGE_DESCRIPTOR_ALIGNMENT);
         auto *samplers = static_cast<dk::SamplerDescriptor *>(descriptorMemory_.getCpuAddr());
         dk::Sampler sampler;
         sampler.setFilter(DkFilter_Linear, DkFilter_Linear, DkMipFilter_None);
@@ -107,8 +107,8 @@ namespace creact {
     }
 
     dk::ImageDescriptor *DekoDevice::imageDescriptors() {
-        return reinterpret_cast<dk::ImageDescriptor *>(static_cast<uint8_t *>(descriptorMemory_.getCpuAddr())
-                                                       + imageDescriptorOffset_);
+        return reinterpret_cast<dk::ImageDescriptor *>(static_cast<uint8_t *>(descriptorMemory_.getCpuAddr()) +
+                                                       imageDescriptorOffset_);
     }
 
     DkGpuAddr DekoDevice::imageDescriptorAddress() {

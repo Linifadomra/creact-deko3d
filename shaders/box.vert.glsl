@@ -18,25 +18,24 @@ layout(location = 14) in vec4 instRadii;
 
 layout(std140, binding = 0) uniform Globals {
     vec2 uViewport;
-    vec2 _pad;
+    vec2 uOrigin;
 } G;
 
 layout(location = 0)  out vec2 vLocal;
-layout(location = 1)  out vec2 vSize;
-layout(location = 2)  out vec4 vFill;
-layout(location = 3)  out vec4 vBorder;
-layout(location = 4)  out vec2 vParams;
-layout(location = 5)  out vec4 vGradDS;
-layout(location = 6)  out vec4 vGradS23;
-layout(location = 7)  out vec4 vGradC0;
-layout(location = 8)  out vec4 vGradC1;
-layout(location = 9)  out vec4 vGradC2;
-layout(location = 10) out vec4 vGradC3;
-layout(location = 11) out vec2 vLocalNorm;
-layout(location = 12) out vec4 vBlur;
-layout(location = 13) out vec4 vRadii;
+layout(location = 1)  flat out vec2 vSize;
+layout(location = 2)  flat out vec4 vFill;
+layout(location = 3)  flat out vec4 vBorder;
+layout(location = 4)  flat out vec2 vParams;
+layout(location = 5)  flat out vec4 vGradDS;
+layout(location = 6)  flat out vec4 vGradS23;
+layout(location = 7)  flat out vec4 vGradC0;
+layout(location = 8)  flat out vec4 vGradC1;
+layout(location = 9)  flat out vec4 vGradC2;
+layout(location = 10) flat out vec4 vGradC3;
+layout(location = 12) flat out vec4 vBlur;
+layout(location = 13) flat out vec4 vRadii;
 layout(location = 14) out vec2 vWorld;
-layout(location = 15) out vec2 vGradExtra;
+layout(location = 15) flat out vec2 vGradExtra;
 
 void main() {
     float blur = max(instBlur.x, 0.0);
@@ -49,7 +48,7 @@ void main() {
     vec2 pos = instRect.xy + local;
     vec2 px  = vec2(instTfm2x2.x * pos.x + instTfm2x2.y * pos.y,
                     instTfm2x2.z * pos.x + instTfm2x2.w * pos.y) + instTfmTrans.xy;
-    vec2 ndc     = (px / G.uViewport) * 2.0 - 1.0;
+    vec2 ndc     = ((px - G.uOrigin) / G.uViewport) * 2.0 - 1.0;
     ndc.y        = -ndc.y;
     gl_Position  = vec4(ndc, 0.0, 1.0);
 
@@ -66,11 +65,6 @@ void main() {
     vGradC1    = instGradColor1;
     vGradC2    = instGradColor2;
     vGradC3    = instGradColor3;
-    if (instRect.z > 0.0 && instRect.w > 0.0) {
-        vLocalNorm = local / instRect.zw;
-    } else {
-        vLocalNorm = corner;
-    }
     vBlur = vec4(blur, 0.0, 0.0, 0.0);
     vRadii = instRadii;
     vWorld = px;

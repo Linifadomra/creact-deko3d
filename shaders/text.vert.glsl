@@ -10,7 +10,7 @@ layout(location = 6) in vec4 instTfmTrans;
 
 layout(std140, binding = 0) uniform Globals {
     vec2 uViewport;
-    vec2 _pad;
+    vec2 uOrigin;
 } G;
 
 layout(location = 0) out vec2 vUV;
@@ -38,13 +38,13 @@ void main() {
     vec2 pos   = rectXY + local;
     vec2 px    = vec2(instTfm2x2.x * pos.x + instTfm2x2.y * pos.y,
                       instTfm2x2.z * pos.x + instTfm2x2.w * pos.y) + instTfmTrans.xy;
-    vec2 ndc   = (px / G.uViewport) * 2.0 - 1.0;
+    vec2 ndc   = ((px - G.uOrigin) / G.uViewport) * 2.0 - 1.0;
     ndc.y      = -ndc.y;
     gl_Position = vec4(ndc, 0.0, 1.0);
 
     vUV       = uvXY + corner * uvWH;
     vColor    = instColor;
     vUVRect   = instUV;
-    vBlurStep = vec4(blur, uvPerPx.x, uvPerPx.y, 0.0);
+    vBlurStep = vec4(blur, uvPerPx.x, uvPerPx.y, instBlur.y);
     vWorld    = px;
 }

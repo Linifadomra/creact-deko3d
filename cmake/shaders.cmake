@@ -35,13 +35,13 @@ function(creact_nx_compile_shaders TARGET)
     _creact_nx_find_uam(_uam)
     if (NOT _uam)
         message(FATAL_ERROR
-                "creact-nx: uam not found.\n"
+                "creact-deko3d: uam not found.\n"
                 "  uam is its own devkitPro package, separate from switch-tools:\n"
                 "    dkp-pacman -S uam\n"
                 "  Then either put $DEVKITPRO/tools/bin on PATH or configure with\n"
                 "    -DCREACT_NX_UAM_EXE=/path/to/uam")
     endif ()
-    message(STATUS "creact-nx: uam = ${_uam}")
+    message(STATUS "creact-deko3d: uam = ${_uam}")
 
     file(MAKE_DIRECTORY "${_cds_OUTPUT_DIR}")
 
@@ -59,11 +59,7 @@ function(creact_nx_compile_shaders TARGET)
     foreach (_src IN LISTS _glsl_sources)
         string(REGEX REPLACE "^([^.]+)\\.([^.]+)\\.glsl$" "\\1.\\2" _stem "${_src}")
         string(REGEX REPLACE "^([^.]+)\\.([^.]+)\\.glsl$" "\\2" _stage "${_src}")
-        if (_stage STREQUAL "vert")
-            set(_stage_arg "vert")
-        elseif (_stage STREQUAL "frag")
-            set(_stage_arg "frag")
-        else ()
+        if (NOT _stage STREQUAL "vert" AND NOT _stage STREQUAL "frag")
             message(WARNING "creact_nx_compile_shaders: ignoring '${_src}' (unknown stage '${_stage}')")
             continue()
         endif ()
@@ -72,11 +68,11 @@ function(creact_nx_compile_shaders TARGET)
         add_custom_command(
                 OUTPUT "${_out}"
                 COMMAND "${_uam}"
-                -s "${_stage_arg}"
+                -s "${_stage}"
                 -o "${_out}"
                 "${_cds_SOURCE_DIR}/${_src}"
                 DEPENDS "${_cds_SOURCE_DIR}/${_src}"
-                COMMENT "creact-nx: uam ${_src} -> ${_stem}.dksh"
+                COMMENT "creact-deko3d: uam ${_src} -> ${_stem}.dksh"
                 VERBATIM
         )
         list(APPEND _all_outputs "${_out}")

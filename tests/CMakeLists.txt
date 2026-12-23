@@ -7,6 +7,7 @@ get_target_property(_creact_runtime_dir creact SOURCE_DIR)
 
 add_executable(creact_nx_tests
         main.cpp
+        test_atlas_descriptors.cpp
         test_image_heap.cpp
         test_shader_contract.cpp
         ${CMAKE_CURRENT_SOURCE_DIR}/../src/image_heap.cpp

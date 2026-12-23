@@ -1,7 +1,9 @@
 #include <doctest/doctest.h>
 
+#include "render/backend/draw/draw_instances.h"
 #include "render/backend/draw/draw_types.h"
 #include "render/backend/draw/shadow_blur.h"
+#include "render/backend/shadow_geometry.h"
 
 #if defined(CREACT_NX_HAS_GL_ADAPTER)
 #include "render/backend/gl/glsl_adapter.h"
@@ -53,33 +55,38 @@ namespace {
     template<typename Instance>
     void checkInstanceInputs(const std::string &stem) {
         INFO(stem);
-        CHECK(occurrences(nxShader(stem + ".vert.glsl"), " in vec4 inst") == creact::instanceAttributeCount<Instance>());
+        CHECK(occurrences(nxShader(stem + ".vert.glsl"), " in vec4 inst") ==
+              creact::instanceAttributeCount<Instance>());
     }
 }
 
-TEST_CASE ("deko3d shaders read every instance attribute creact writes") {
+TEST_CASE("deko3d shaders read every instance attribute creact writes") {
     checkInstanceInputs<creact::BoxInstance>("box");
     checkInstanceInputs<creact::TextInstance>("text");
     checkInstanceInputs<creact::ImageInstance>("image");
 }
 
-TEST_CASE ("the deko3d box shader takes one color per gradient stop") {
+TEST_CASE("the deko3d box shader takes one color per gradient stop") {
     CHECK(occurrences(nxShader("box.vert.glsl"), "instGradColor") == 2 * creact::kInstanceGradientStops);
 }
 
-TEST_CASE ("deko3d shaders switch to soft shadows at the same blur as creact's draw list") {
+TEST_CASE("the deko3d blur kernel has as many taps as creact's blur schedule reaches") {
+    CHECK(occurrences(nxShader("blur.frag.glsl"), "const float kW") == size_t(creact::kBlurKernelHalfTaps) + 1);
+}
+
+TEST_CASE("deko3d shaders switch to soft shadows at the same blur as creact's draw list") {
     CHECK(occurrences(nxShader("box.frag.glsl"), "blur > " + shaderNumber(creact::kSharpShadowBlur)) == 1);
     CHECK(occurrences(nxShader("text.frag.glsl"), "blur <= " + shaderNumber(creact::kSharpShadowBlur)) == 1);
 }
 
 #if defined(CREACT_NX_HAS_GL_ADAPTER)
 
-TEST_CASE ("deko3d shaders match creact's canonical ones apart from binding qualifiers") {
+TEST_CASE("deko3d shaders match creact's canonical ones apart from binding qualifiers") {
     using creact::glsl::adaptForGl;
     using creact::glsl::Stage;
     constexpr const char *kPrefix = "#version 330 core\n";
 
-    for (const char *stem: {"box", "text", "image"}) {
+    for (const char *stem: {"box", "text", "image", "effect", "blit"}) {
         for (const char *stage: {".vert", ".frag"}) {
             const std::string name = std::string(stem) + stage + ".glsl";
             const Stage kind = std::string_view(stage) == ".vert" ? Stage::Vertex : Stage::Fragment;

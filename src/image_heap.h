@@ -16,8 +16,6 @@ namespace creact {
 
         void release(uint32_t offset, uint32_t bytes);
 
-        uint32_t largestFreeBlock() const;
-
     private:
         struct Block {
             uint32_t offset;
@@ -31,8 +29,7 @@ namespace creact {
 
     class DescriptorSlots {
     public:
-        DescriptorSlots(uint32_t first, uint32_t end) : first_(first), end_(end), next_(first) {
-        }
+        DescriptorSlots(uint32_t first, uint32_t end) : first_(first), end_(end), next_(first) {}
 
         std::optional<uint32_t> acquire();
 

@@ -1,21 +1,20 @@
 #version 460
 
 layout(location = 0)  in vec2 vLocal;
-layout(location = 1)  in vec2 vSize;
-layout(location = 2)  in vec4 vFill;
-layout(location = 3)  in vec4 vBorder;
-layout(location = 4)  in vec2 vParams;
-layout(location = 5)  in vec4 vGradDS;
-layout(location = 6)  in vec4 vGradS23;
-layout(location = 7)  in vec4 vGradC0;
-layout(location = 8)  in vec4 vGradC1;
-layout(location = 9)  in vec4 vGradC2;
-layout(location = 10) in vec4 vGradC3;
-layout(location = 11) in vec2 vLocalNorm;
-layout(location = 12) in vec4 vBlur;
-layout(location = 13) in vec4 vRadii;
+layout(location = 1)  flat in vec2 vSize;
+layout(location = 2)  flat in vec4 vFill;
+layout(location = 3)  flat in vec4 vBorder;
+layout(location = 4)  flat in vec2 vParams;
+layout(location = 5)  flat in vec4 vGradDS;
+layout(location = 6)  flat in vec4 vGradS23;
+layout(location = 7)  flat in vec4 vGradC0;
+layout(location = 8)  flat in vec4 vGradC1;
+layout(location = 9)  flat in vec4 vGradC2;
+layout(location = 10) flat in vec4 vGradC3;
+layout(location = 12) flat in vec4 vBlur;
+layout(location = 13) flat in vec4 vRadii;
 layout(location = 14) in vec2 vWorld;
-layout(location = 15) in vec2 vGradExtra;
+layout(location = 15) flat in vec2 vGradExtra;
 
 layout(location = 0) out vec4 outColor;
 
@@ -40,22 +39,44 @@ float cornerRadius(vec2 p, vec4 radii) {
     return (p.x > 0.0) ? ((p.y > 0.0) ? radii.z : radii.y) : ((p.y > 0.0) ? radii.w : radii.x);
 }
 
+vec4 cornerAt(vec2 p, vec2 b, vec4 rx, vec4 ry) {
+    vec2 lo = b + p;
+    vec2 hi = b - p;
+    if (lo.x < rx.x && lo.y < ry.x) return vec4(lo.x, lo.y, rx.x, ry.x);
+    if (hi.x < rx.y && lo.y < ry.y) return vec4(hi.x, lo.y, rx.y, ry.y);
+    if (hi.x < rx.z && hi.y < ry.z) return vec4(hi.x, hi.y, rx.z, ry.z);
+    if (lo.x < rx.w && hi.y < ry.w) return vec4(lo.x, hi.y, rx.w, ry.w);
+    return vec4(0.0);
+}
+
+float sdSharpBox(vec2 p, vec2 b) {
+    vec2 q = abs(p) - b;
+    return min(max(q.x, q.y), 0.0) + length(max(q, vec2(0.0)));
+}
+
 float sdRoundedBoxPerCorner(vec2 p, vec2 b, vec4 radii) {
-    float r = cornerRadius(p, radii);
-    vec2 q = abs(p) - b + vec2(r);
-    return min(max(q.x, q.y), 0.0) + length(max(q, vec2(0.0))) - r;
+    float box = sdSharpBox(p, b);
+    vec4 corner = cornerAt(p, b, radii, radii);
+    if (corner.z <= 0.0) return box;
+    vec2 q = corner.zw - corner.xy;
+    return max(box, min(max(q.x, q.y), 0.0) + length(max(q, vec2(0.0))) - corner.z);
 }
 
 float sdEllipticBox(vec2 p, vec2 b, vec4 rx, vec4 ry) {
-    float cx = cornerRadius(p, rx);
-    float cy = cornerRadius(p, ry);
-    vec2 q = abs(p) - b;
-    vec2 c = q + vec2(cx, cy);
-    if (c.x > 0.0 && c.y > 0.0 && cx > 0.0 && cy > 0.0) {
-        float k = length(vec2(c.x / cx, c.y / cy));
-        return (k - 1.0) * min(cx, cy);
+    vec4 corner = cornerAt(p, b, rx, ry);
+    vec2 c = corner.zw - corner.xy;
+    if (c.x > 0.0 && c.y > 0.0 && corner.z > 0.0 && corner.w > 0.0) {
+        float k = length(c / corner.zw);
+        return (k - 1.0) * min(corner.z, corner.w);
     }
-    return min(max(q.x, q.y), 0.0) + length(max(q, vec2(0.0)));
+    return sdSharpBox(p, b);
+}
+
+vec4 cssScaledRadii(vec4 radii, vec2 size) {
+    vec4 r = max(radii, vec4(0.0));
+    vec4 sums = max(vec4(r.x + r.y, r.y + r.z, r.z + r.w, r.w + r.x), vec4(1e-6));
+    vec4 fits = vec4(size.x, size.y, size.x, size.y) / sums;
+    return r * min(1.0, min(min(fits.x, fits.y), min(fits.z, fits.w)));
 }
 
 float coverageOf(float d) {
@@ -187,8 +208,8 @@ float blurredBox(vec2 p, vec2 center, vec2 halfSize, float sigma, vec4 radii) {
     return clamp(value, 0.0, 1.0);
 }
 
-int borderStyleOf(float packedStyle, int side) {
-    float shifted = floor(packedStyle / ((side == 0) ? 1.0 : ((side == 1) ? 16.0 : ((side == 2) ? 256.0 : 4096.0))));
+int borderStyleOf(float styles, int side) {
+    float shifted = floor(styles / ((side == 0) ? 1.0 : ((side == 1) ? 16.0 : ((side == 2) ? 256.0 : 4096.0))));
     return int(shifted - 16.0 * floor(shifted / 16.0) + 0.5);
 }
 
@@ -286,13 +307,30 @@ vec4 styledBorder(vec2 p, vec2 hs, vec4 radii, vec4 widths, float packedStyles,
     return color * cov;
 }
 
+float ditherOffset(vec2 fragCoord) {
+    return fract(sin(dot(fragCoord, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+}
+
+float waveCoverage(vec2 local, vec2 size, float amplitude, float wavelength, float thickness) {
+    float k = 6.28318530718 / max(wavelength, 1e-4);
+    float phase = k * local.x;
+    float slope = amplitude * k * cos(phase);
+    float fromCurve = local.y - (0.5 * size.y + amplitude * sin(phase));
+    float across = abs(fromCurve) / sqrt(1.0 + slope * slope) - 0.5 * thickness;
+    float along = abs(local.x - 0.5 * size.x) - 0.5 * size.x;
+    return coverageOf(across) * coverageOf(along);
+}
+
 vec4 shadeBox(vec2 local, vec2 size, vec4 fill, vec4 border, float borderWidth, vec4 gradDS, vec4 gradS23,
               vec4 c0, vec4 c1, vec4 c2, vec4 c3, vec2 extra, float blur, vec4 radiiIn, vec2 fragCoord) {
     vec2 halfSize = size * 0.5;
     vec2 p = local - halfSize;
-    float maxR = min(halfSize.x, halfSize.y);
-    vec4 radii = min(radiiIn, vec4(maxR));
+    vec4 radii = cssScaledRadii(radiiIn, size);
     float mode = gradDS.x;
+
+    if (mode > 12.5) {
+        return fill * waveCoverage(local, size, gradDS.z, gradDS.w, gradS23.x);
+    }
 
     if (mode > 11.5) {
         return styledBorder(p, halfSize, radii, gradS23, gradDS.z, c0, c1, c2, c3);
@@ -326,16 +364,16 @@ vec4 shadeBox(vec2 local, vec2 size, vec4 fill, vec4 border, float borderWidth, 
     if (mode > 0.5) {
         vec4 g = gradientColor(p, mode, gradDS.y, gradDS.zw, extra, gradS23, c0, c1, c2, c3);
         fillColor = g + fill * (1.0 - g.a);
+        fillColor.rgb += vec3(ditherOffset(fragCoord)) / 255.0;
     }
 
-    vec4 color = fillColor * fillMix;
+    vec4 color = fillColor;
     float bw = max(borderWidth, 0.0);
     if (bw > 0.0) {
         float borderMix = clamp(0.5 + (d + bw) / aa, 0.0, 1.0);
-        color = mix(color, border, borderMix * fillMix);
+        color = border * borderMix + fillColor * (1.0 - borderMix * border.a);
     }
-    float dither = fract(sin(dot(fragCoord, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
-    color.rgb += vec3(dither) / 255.0;
+    color *= fillMix;
     return color;
 }
 

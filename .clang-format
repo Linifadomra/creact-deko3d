@@ -1,74 +1,60 @@
 ---
 Language: Cpp
 BasedOnStyle: LLVM
+Standard: c++20
+LineEnding: LF
+InsertNewlineAtEOF: true
 
+UseTab: Never
+IndentWidth: 4
+TabWidth: 4
+ContinuationIndentWidth: 4
+ColumnLimit: 120
+MaxEmptyLinesToKeep: 2
+
+NamespaceIndentation: All
 AccessModifierOffset: -4
-AlignConsecutiveAssignments: false
-AlignConsecutiveDeclarations: false
-AlignOperands: true
-AlignTrailingComments: false
+IndentCaseLabels: true
+FixNamespaceComments: false
+
+BreakBeforeBraces: Attach
+BreakTemplateDeclarations: Yes
+BreakConstructorInitializers: BeforeColon
+PackConstructorInitializers: NextLine
+BreakAfterOpenBracketBracedList: true
+BreakBeforeCloseBracketBracedList: true
+BreakBeforeBinaryOperators: None
+BreakBeforeTernaryOperators: true
+PenaltyBreakAssignment: 50
+BreakStringLiterals: false
+
+AlignAfterOpenBracket: Align
+AlignOperands: Align
+AlignEscapedNewlines: DontAlign
+AlignTrailingComments:
+  Kind: Never
 
 AllowShortIfStatementsOnASingleLine: AllIfsAndElse
 AllowShortLoopsOnASingleLine: true
 AllowShortCaseLabelsOnASingleLine: true
-AllowShortBlocksOnASingleLine: Always
+AllowShortEnumsOnASingleLine: true
+AllowShortBlocksOnASingleLine: Never
+AllowShortFunctionsOnASingleLine: InlineOnly
 
-AlwaysBreakTemplateDeclarations: Yes
-BraceWrapping:
-    AfterCaseLabel: false
-    AfterClass: false
-    AfterControlStatement: false
-    AfterEnum: false
-    AfterFunction: false
-    AfterNamespace: false
-    AfterStruct: false
-    AfterUnion: false
-    AfterExternBlock: false
-    BeforeCatch: false
-    BeforeElse: false
-    BeforeLambdaBody: false
-    BeforeWhile: false
-    SplitEmptyFunction: true
-    SplitEmptyRecord: true
-    SplitEmptyNamespace: true
-BreakBeforeBraces: Custom
-
-BreakConstructorInitializers: BeforeColon
-BreakConstructorInitializersBeforeComma: false
-
-ColumnLimit: 0
-
-ConstructorInitializerAllOnOneLineOrOnePerLine: false
-
-ContinuationIndentWidth: 4
-
-SortIncludes: false
-IncludeCategories:
-    -   Regex: '^<.*'
-        Priority: 1
-    -   Regex: '^".*'
-        Priority: 2
-    -   Regex: '.*'
-        Priority: 3
-IncludeIsMainRegex: '([-_](test|unittest))?$'
-
-FixNamespaceComments: false
-
-IndentCaseLabels: true
-IndentWidth: 4
-InsertNewlineAtEOF: true
-MacroBlockBegin: ''
-MacroBlockEnd: ''
-MaxEmptyLinesToKeep: 2
-NamespaceIndentation: All
-
+PointerAlignment: Right
+ReferenceAlignment: Right
+DerivePointerAlignment: false
 SpaceAfterCStyleCast: true
 SpaceAfterTemplateKeyword: false
 SpaceBeforeRangeBasedForLoopColon: false
-SpaceInEmptyParentheses: false
-SpacesInAngles: false
-SpacesInConditionalStatement: false
-SpacesInCStyleCastParentheses: false
-SpacesInParentheses: false
-TabWidth: 4
+SpacesInAngles: Never
+
+SortIncludes:
+  Enabled: false
+SortUsingDeclarations: Never
+
+WhitespaceSensitiveMacros:
+  - TEST_CASE
+  - TEST_SUITE_BEGIN
+  - REGISTER_LISTENER
 ...

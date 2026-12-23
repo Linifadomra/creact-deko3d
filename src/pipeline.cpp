@@ -1,6 +1,7 @@
 #include "pipeline.h"
 
 #include "diagnostics/log.h"
+#include "render/backend/draw/draw_instances.h"
 #include "render/backend/draw/draw_types.h"
 #include "render/backend/unit_quad.h"
 
@@ -16,8 +17,7 @@ namespace creact {
             attributes[0] = DkVtxAttribState{0, 0, 0, DkVtxAttribSize_2x32, DkVtxAttribType_Float, 0};
             for (uint32_t i = 0; i < instanceAttributeCount<Instance>(); ++i) {
                 attributes[i + 1] = DkVtxAttribState{
-                    1, 0, static_cast<uint32_t>(attributeOffset(i)),
-                    DkVtxAttribSize_4x32, DkVtxAttribType_Float, 0
+                    1, 0, static_cast<uint32_t>(attributeOffset(i)), DkVtxAttribSize_4x32, DkVtxAttribType_Float, 0
                 };
             }
 
@@ -42,15 +42,15 @@ namespace creact {
             case DekoPipelineKind::Box: return sizeof(BoxInstance);
             case DekoPipelineKind::Text: return sizeof(TextInstance);
             case DekoPipelineKind::Image: return sizeof(ImageInstance);
+            case DekoPipelineKind::Effect:
+            case DekoPipelineKind::Blur:
+            case DekoPipelineKind::Blit: break;
         }
 
         return 0;
     }
 
-    bool DekoPipelines::loadShader([[maybe_unused]] dk::Device device,
-                                   creact::IAssetSource &source,
-                                   const std::string &path,
-                                   dk::Shader &out,
+    bool DekoPipelines::loadShader(creact::IAssetSource &source, const std::string &path, dk::Shader &out,
                                    std::string *error) {
         std::vector<uint8_t> bytes;
         if (!source.read(path, bytes) || bytes.empty()) {
@@ -75,29 +75,21 @@ namespace creact {
         return true;
     }
 
-    bool DekoPipelines::loadProgram(dk::Device device,
-                                    creact::IAssetSource &source,
-                                    const std::string &shaderDir,
-                                    const char *stem,
-                                    Program &out,
-                                    std::string *error) {
+    bool DekoPipelines::loadProgram(creact::IAssetSource &source, const std::string &shaderDir, const char *stem,
+                                    Program &out, std::string *error) {
         const std::string vertPath = shaderDir + "/" + stem + ".vert.dksh";
         const std::string fragPath = shaderDir + "/" + stem + ".frag.dksh";
-        if (!loadShader(device, source, vertPath, out.vert, error)) return false;
+        if (!loadShader(source, vertPath, out.vert, error)) return false;
 
-        if (!loadShader(device, source, fragPath, out.frag, error)) return false;
+        if (!loadShader(source, fragPath, out.frag, error)) return false;
 
         out.valid = true;
 
         return true;
     }
 
-    bool DekoPipelines::load(dk::Device device,
-                             dk::MemBlock codeMemory,
-                             uint32_t codeMemorySize,
-                             creact::IAssetSource &source,
-                             const std::string &shaderDir,
-                             std::string *error) {
+    bool DekoPipelines::load(dk::MemBlock codeMemory, uint32_t codeMemorySize, creact::IAssetSource &source,
+                             const std::string &shaderDir, std::string *error) {
         codeMemory_ = codeMemory;
         codeMemorySize_ = codeMemorySize;
         codeCpu_ = static_cast<uint8_t *>(codeMemory.getCpuAddr());
@@ -110,21 +102,45 @@ namespace creact {
             return false;
         }
 
-        if (!loadProgram(device, source, shaderDir, "box", box_, error)) return false;
+        if (!loadProgram(source, shaderDir, "box", box_, error)) return false;
 
-        if (!loadProgram(device, source, shaderDir, "text", text_, error)) return false;
+        if (!loadProgram(source, shaderDir, "text", text_, error)) return false;
 
-        if (!loadProgram(device, source, shaderDir, "image", image_, error)) return false;
+        if (!loadProgram(source, shaderDir, "image", image_, error)) return false;
 
+        loadOptional(source, shaderDir, "effect", effect_);
+        loadOptional(source, shaderDir, "blur", blur_);
+        loadOptional(source, shaderDir, "blit", blit_);
+        warnMissingOptional();
         ready_ = true;
 
         return true;
+    }
+
+    void DekoPipelines::loadOptional(creact::IAssetSource &source, const std::string &shaderDir, const char *stem,
+                                     Program &out) {
+        std::string error;
+        if (!loadProgram(source, shaderDir, stem, out, &error)) out = Program{};
+    }
+
+    void DekoPipelines::warnMissingOptional() const {
+        if (!effectsReady()) {
+            CREACT_LOG_ERROR("creact deko3d: effect.dksh or blit.dksh is missing; filter, backdrop-filter, "
+                             "clip-path and blend modes are skipped");
+        }
+
+        if (!shadowsReady()) {
+            CREACT_LOG_ERROR("creact deko3d: blur.dksh or blit.dksh is missing; text and image shadows are skipped");
+        }
     }
 
     void DekoPipelines::unload() {
         box_ = Program{};
         text_ = Program{};
         image_ = Program{};
+        effect_ = Program{};
+        blur_ = Program{};
+        blit_ = Program{};
         codeMemory_ = nullptr;
         codeCpu_ = nullptr;
         codeMemorySize_ = 0;
@@ -137,6 +153,9 @@ namespace creact {
             case DekoPipelineKind::Box: return &box_;
             case DekoPipelineKind::Text: return &text_;
             case DekoPipelineKind::Image: return &image_;
+            case DekoPipelineKind::Effect: return &effect_;
+            case DekoPipelineKind::Blur: return &blur_;
+            case DekoPipelineKind::Blit: return &blit_;
         }
 
         return nullptr;
@@ -160,6 +179,12 @@ namespace creact {
             case DekoPipelineKind::Image:
                 cmdbuf.bindVtxAttribState(kImageAttribs);
                 cmdbuf.bindVtxBufferState(kImageBuffers);
+                break;
+            case DekoPipelineKind::Effect:
+            case DekoPipelineKind::Blur:
+            case DekoPipelineKind::Blit:
+                cmdbuf.bindVtxAttribState(nullptr);
+                cmdbuf.bindVtxBufferState(nullptr);
                 break;
         }
     }

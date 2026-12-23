@@ -1,7 +1,7 @@
 #ifndef CREACT_NX_SWAPCHAIN_H
 #define CREACT_NX_SWAPCHAIN_H
 
-#include "common.h"
+#include "gpu_memory.h"
 
 namespace creact {
     class DekoSwapchain {

@@ -1,6 +1,7 @@
 #include "image_heap.h"
 
 #include <algorithm>
+#include <cstddef>
 
 namespace creact {
     namespace {
@@ -59,13 +60,6 @@ namespace creact {
         }
 
         free_.swap(merged);
-    }
-
-    uint32_t ImageHeap::largestFreeBlock() const {
-        uint32_t largest = 0;
-        for (const Block &block: free_) largest = std::max(largest, block.size);
-
-        return largest;
     }
 
     std::optional<uint32_t> DescriptorSlots::acquire() {

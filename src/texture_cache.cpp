@@ -3,11 +3,8 @@
 #include "diagnostics/log.h"
 #include "render/image_decode.h"
 
-#include <memory>
-#include <vector>
-
 namespace creact {
-    DekoTextureCache::DekoTextureCache() : slots_(kDekoFirstTextureId, kDekoDescriptorCount) {
+    DekoTextureCache::DekoTextureCache() : slots_(kDekoFirstTextureId, kDekoFirstTargetId) {
     }
 
     void DekoTextureCache::attach(DekoDevice *device, IAssetSource *assets) {
@@ -51,9 +48,9 @@ namespace creact {
 
         dk::ImageLayout layout;
         dk::ImageLayoutMaker{device_->device}
-                .setFormat(DkImageFormat_RGBA8_Unorm)
-                .setDimensions(decoded.width, decoded.height)
-                .initialize(layout);
+            .setFormat(DkImageFormat_RGBA8_Unorm)
+            .setDimensions(decoded.width, decoded.height)
+            .initialize(layout);
         DekoTexture texture;
         texture.memorySize = static_cast<uint32_t>(layout.getSize());
         const std::optional<uint32_t> offset = heap_.allocate(texture.memorySize, layout.getAlignment());
@@ -69,8 +66,8 @@ namespace creact {
         texture.memoryOffset = *offset;
         texture.descriptorId = *slot;
         texture.image.initialize(layout, device_->imageMemory, texture.memoryOffset);
-        if (!device_->uploadImage(texture.image, decoded.pixels.get(), decoded.byteSize(),
-                                  decoded.width, decoded.height)) {
+        if (!device_->uploadImage(texture.image, decoded.pixels.get(), decoded.byteSize(), decoded.width,
+                                  decoded.height)) {
             free(texture);
 
             return nullptr;

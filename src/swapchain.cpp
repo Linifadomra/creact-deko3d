@@ -4,25 +4,19 @@
 
 namespace creact {
     bool DekoSwapchain::ensure(dk::Device device, void *nativeWindow, int w, int h) {
-        if (swapchain_ &&w
-        ==
-        w_ &&h
-        ==
-        h_
-        )
-        return true;
+        if (swapchain_ && w == w_ && h == h_) return true;
 
         destroy();
         dk::ImageLayout layout;
         dk::ImageLayoutMaker{device}
-                .setFlags(DkImageFlags_UsageRender | DkImageFlags_UsagePresent | DkImageFlags_HwCompression)
-                .setFormat(DkImageFormat_RGBA8_Unorm)
-                .setDimensions(static_cast<uint32_t>(w), static_cast<uint32_t>(h))
-                .initialize(layout);
+            .setFlags(DkImageFlags_UsageRender | DkImageFlags_UsagePresent | DkImageFlags_HwCompression)
+            .setFormat(DkImageFormat_RGBA8_Unorm)
+            .setDimensions(static_cast<uint32_t>(w), static_cast<uint32_t>(h))
+            .initialize(layout);
         const uint32_t imageSize = dekoAlignUp(static_cast<uint32_t>(layout.getSize()), layout.getAlignment());
         memory_ = dk::MemBlockMaker{device, dekoAlignUp(imageSize * kDekoSwapchainImages, DK_MEMBLOCK_ALIGNMENT)}
-                .setFlags(DkMemBlockFlags_GpuCached | DkMemBlockFlags_Image)
-                .create();
+                      .setFlags(DkMemBlockFlags_GpuCached | DkMemBlockFlags_Image)
+                      .create();
         if (!memory_) {
             CREACT_LOG_ERROR("creact deko3d: framebuffer memory allocation failed");
 
